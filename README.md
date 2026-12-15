@@ -3,6 +3,8 @@
 > **Full stack web application for a real Brazilian manufacturer**: product catalog with quote requests, plus an internal admin system (CRM pipeline, inventory with batches, PDF proposals, role-based access and reports).
 > Next.js · React · TypeScript · Node.js · Express · PostgreSQL · Drizzle ORM
 
+🌐 **No ar:** [qruadesivos.com.br](https://qruadesivos.com.br)
+
 📌 **Este repositório é uma vitrine do projeto.** O código-fonte fica em um repositório privado porque é o sistema de uma empresa real. Aqui estão o contexto, a arquitetura, as decisões técnicas e as telas. Os prints usam **dados fictícios**.
 
 ---
@@ -142,8 +144,8 @@ Projeto feito por mim, **Raphael Benevides**, do levantamento das necessidades c
 - as decisões de negócio e segurança (sem pagamento online, sem CPF, perfis de acesso).
 
 ## Status
-✅ Sistema completo e rodando com o banco de produção.
-🚧 Publicação do site em andamento (definição de domínio).
+✅ Publicado em dezembro de 2026: site em [qruadesivos.com.br](https://qruadesivos.com.br) e API em subdomínio próprio, hospedados na Hostinger, com banco PostgreSQL (Neon).
+✅ Em uso pela empresa: catálogo e cotações no site público; CRM, estoque e propostas no painel interno.
 
 ---
 
