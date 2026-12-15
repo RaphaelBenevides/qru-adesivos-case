@@ -47,18 +47,18 @@ Antes, os pedidos chegavam soltos pelo WhatsApp, o controle de estoque era manua
 flowchart LR
     U[Cliente no navegador] --> W
     A[Equipe no painel] --> W
-    subgraph Front-end
-      W[Next.js 16 + React 19<br/>Tailwind CSS v4]
-    end
-    W -- REST/JSON + JWT --> API
-    subgraph Back-end
-      API[Node.js + Express 5<br/>TypeScript + Zod]
+    subgraph Hostinger
+      W[Site · Next.js 16 + React 19<br/>Tailwind CSS v4]
+      API[API · Node.js + Express 5<br/>TypeScript + Zod]
       PDF[PDFKit<br/>propostas]
       API --> PDF
     end
+    W -- "/api → REST/JSON + JWT" --> API
     API -- Drizzle ORM --> DB[(PostgreSQL<br/>Neon)]
     W -. abre conversa .-> WA[WhatsApp]
 ```
+
+**Fluxo de uma requisição:** o navegador fala só com o site. Chamadas para `/api/...` são repassadas pelo próprio Next.js para a API, que valida os dados (Zod), confere o login e a permissão, consulta o PostgreSQL e devolve JSON. Assim o navegador nunca acessa a API direto, e a política de segurança (CSP) pode liberar só o próprio domínio.
 
 - **Monorepo** com `web/` (Next.js), `api/` (Express) e `docs/` (documentação de cada fase).
 - **Banco versionado por migrations SQL**, aplicadas por um runner próprio que registra o que já rodou. As migrations só **adicionam** estruturas, porque rodam direto em produção.
@@ -67,7 +67,7 @@ flowchart LR
 
 **Front-end:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4, Recharts (gráficos), dnd-kit (kanban), React Three Fiber / Three.js (3D), Lucide icons
 **Back-end:** Node.js, Express 5, TypeScript (ESM), Zod (validação), Drizzle ORM, PostgreSQL, JWT, bcrypt, PDFKit, express-rate-limit
-**Infra:** Neon (PostgreSQL gerenciado), Hostinger (publicação prevista), Git e GitHub
+**Infra:** Hostinger (site e API como aplicações Node.js), Neon (PostgreSQL gerenciado), Git e GitHub, GitHub Actions
 
 ## Segurança
 
@@ -89,6 +89,29 @@ O sistema passou por uma auditoria interna em duas etapas, usando o **OWASP Top 
 **O que a auditoria encontrou e corrigiu:** sessões que continuavam válidas depois da troca de senha, respostas de erro com status incorreto e alguns cabeçalhos de segurança que faltavam. Os pontos que ainda podem melhorar estão mapeados e priorizados.
 
 > Nenhum sistema é 100% seguro. Isso foi uma autoavaliação técnica, não um pentest profissional. Os detalhes técnicos ficam no repositório privado.
+
+## Autenticação e autorização
+- **Login** com e-mail e senha; senhas guardadas só como hash (bcrypt). A mensagem de erro é a mesma para e-mail inexistente ou senha errada.
+- **Token JWT** com validade de 8 horas e algoritmo fixado no servidor. Se a senha é trocada, os tokens antigos deixam de valer.
+- **Três perfis de acesso** (administrador, comercial e estoque). Todos podem consultar; criar, editar e excluir dependem do perfil, e a checagem é feita **na API**, não só escondendo botões na tela.
+- **Limite de tentativas** de login para dificultar ataques de força bruta.
+
+## Testes automatizados
+- **57 testes de regressão de segurança** com Vitest + Supertest, rodando contra um PostgreSQL de teste criado do zero a cada execução (nunca contra o banco de produção).
+- Os testes recusam rodar se o banco não for local, para evitar acidente com dados reais.
+- O pipeline do GitHub Actions roda checagem de tipos, os testes e `npm audit` a cada mudança.
+
+## Deploy
+- **Site e API publicados como duas aplicações Node.js na Hostinger**, com domínio próprio e HTTPS. O banco fica no Neon.
+- Variáveis de ambiente (conexão do banco, chave do JWT, origem permitida) ficam só no painel da hospedagem, nunca no código.
+- Migrations do banco são **aditivas** e aplicadas antes de cada versão nova.
+
+## Desafios técnicos e aprendizados
+- **Build do Next.js 16 no servidor de hospedagem:** o compilador padrão (Turbopack) exigia uma biblioteca de sistema mais nova do que a do servidor. Resolvi trocando o build para webpack e a configuração para JavaScript puro, testando antes num ambiente que simulava o servidor.
+- **Dependências de build em produção:** com `NODE_ENV=production`, o TypeScript não era instalado e o build da API falhava. Movi só o necessário para compilar para as dependências de produção.
+- **Um único endereço público:** para o site funcionar tanto num link temporário de demonstração quanto em produção, o Next.js passou a repassar `/api` para a API. Isso simplificou CORS e a política de segurança.
+- **Estoque com acessos simultâneos:** baixas feitas ao mesmo tempo não podem deixar o saldo negativo. Usei transações no banco e um teste que dispara 12 saídas em paralelo para comprovar.
+- **Sessões após troca de senha:** a auditoria mostrou que um login antigo continuava válido depois da troca de senha. Corrigi registrando a data da troca e recusando tokens anteriores.
 
 ## Telas (dados fictícios)
 
