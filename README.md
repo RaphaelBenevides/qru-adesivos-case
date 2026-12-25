@@ -1,22 +1,24 @@
-# QRU Adesivos — Site comercial + Sistema de gestão (CRM, estoque e propostas)
+# QRU Adesivos — Plataforma de gestão comercial (CRM, estoque e propostas)
 
-> **Full stack web application for a real Brazilian manufacturer**: product catalog with quote requests, plus an internal admin system (CRM pipeline, inventory with batches, PDF proposals, role-based access and reports).
+> **Full stack commercial management platform for a Brazilian manufacturer**: product catalog with quote requests, plus an internal admin system (CRM pipeline, inventory with batches, PDF proposals, role-based access and reports).
 > Next.js · React · TypeScript · Node.js · Express · PostgreSQL · Drizzle ORM
 
 🌐 **No ar:** [qruadesivos.com.br](https://qruadesivos.com.br)
 
-📌 **Este repositório é uma vitrine do projeto.** O código-fonte fica em um repositório privado porque é o sistema de uma empresa real. Aqui estão o contexto, a arquitetura, as decisões técnicas e as telas. Os prints usam **dados fictícios**.
+Plataforma que centraliza cotações, clientes, estoque e propostas da empresa. **Em produção, reduziu em cerca de 20% o tempo de resposta aos clientes**, segundo o time comercial.
+
+📌 **Case público do projeto.** O código-fonte pertence à empresa e fica em repositório privado. Este documento apresenta o contexto, a arquitetura, as decisões técnicas e as telas, com **dados fictícios**.
 
 ---
 
-## O problema
+## Contexto
 
 A QRU Adesivos fabrica e vende **adesivo perfurado** (vinil microperfurado para vidros e vitrines) e **adesivo destrutível** (filme de segurança "casca de ovo" e "casca de cebola", usado em lacres de garantia e etiquetas de patrimônio). As vendas são em bobinas, para gráficas, fabricantes de etiquetas e empresas de comunicação visual.
 
-Antes, os pedidos chegavam soltos pelo WhatsApp, o controle de estoque era manual e as propostas eram montadas uma a uma. A empresa precisava de:
+Os pedidos chegavam de forma dispersa pelo WhatsApp, sem integração com o controle de estoque e a elaboração de propostas. A empresa precisava de:
 
-1. um **site** que explicasse bem os produtos e gerasse pedidos de orçamento organizados;
-2. um **painel interno** para acompanhar cada negociação, controlar o estoque e emitir propostas.
+1. um **site** que apresentasse os produtos com clareza e gerasse pedidos de cotação estruturados;
+2. um **painel interno** para gerenciar negociações, estoque e propostas.
 
 ## A solução
 
@@ -24,7 +26,7 @@ Antes, os pedidos chegavam soltos pelo WhatsApp, o controle de estoque era manua
 - Catálogo com páginas de produto e de tipo, ficha técnica e **tabela comparativa** entre Casca de Ovo e Casca de Cebola.
 - **Formulário de cotação** que salva o pedido no sistema e abre o WhatsApp com a mensagem pronta.
 - **Experiência 3D** interativa dos materiais (React Three Fiber).
-- Layout responsivo, pensado para pessoas leigas (alto contraste, botões grandes).
+- Layout responsivo, com foco em acessibilidade (alto contraste e botões amplos).
 - SEO: metadados, Open Graph, `sitemap.xml`, `robots.txt` e dados estruturados (schema.org).
 - **Sem pagamento online e sem coleta de CPF**: decisão de negócio para não guardar dados sensíveis.
 
@@ -36,7 +38,7 @@ Antes, os pedidos chegavam soltos pelo WhatsApp, o controle de estoque era manua
 | **Cotações e clientes** | Filtros, histórico de cada negociação, observações, motivo de perda, próximo contato, exportação em CSV |
 | **Estoque** | Itens por produto/tipo/largura, **lotes**, entradas, saídas (FIFO por validade), ajustes de inventário e alerta de estoque mínimo |
 | **Propostas em PDF** | Proposta comercial com numeração por ano (ex.: 2026-0001), itens, desconto, validade e condições, gerada no servidor |
-| **Perfis de acesso** | Administrador, Comercial e Estoque, com permissões validadas **na API** e não só na tela |
+| **Perfis de acesso** | Administrador, Comercial e Estoque, com permissões validadas **na API**, e não apenas na interface |
 | **Relatórios** | Vendas por produto, melhores clientes, taxa de fechamento, motivos de perda, tempo até fechar |
 
 ---
@@ -93,12 +95,12 @@ O sistema passou por uma auditoria interna em duas etapas, usando o **OWASP Top 
 ## Autenticação e autorização
 - **Login** com e-mail e senha; senhas guardadas só como hash (bcrypt). A mensagem de erro é a mesma para e-mail inexistente ou senha errada.
 - **Token JWT** com validade de 8 horas e algoritmo fixado no servidor. Se a senha é trocada, os tokens antigos deixam de valer.
-- **Três perfis de acesso** (administrador, comercial e estoque). Todos podem consultar; criar, editar e excluir dependem do perfil, e a checagem é feita **na API**, não só escondendo botões na tela.
+- **Três perfis de acesso** (administrador, comercial e estoque). Todos podem consultar; criar, editar e excluir dependem do perfil, e a validação é feita **na API**, e não apenas na interface.
 - **Limite de tentativas** de login para dificultar ataques de força bruta.
 
 ## Testes automatizados
 - **57 testes de regressão de segurança** com Vitest + Supertest, rodando contra um PostgreSQL de teste criado do zero a cada execução (nunca contra o banco de produção).
-- Os testes recusam rodar se o banco não for local, para evitar acidente com dados reais.
+- A execução é bloqueada se o banco não for local, para proteger os dados reais.
 - O pipeline do GitHub Actions roda checagem de tipos, os testes e `npm audit` a cada mudança.
 
 ## Deploy
@@ -107,11 +109,11 @@ O sistema passou por uma auditoria interna em duas etapas, usando o **OWASP Top 
 - Migrations do banco são **aditivas** e aplicadas antes de cada versão nova.
 
 ## Desafios técnicos e aprendizados
-- **Build do Next.js 16 no servidor de hospedagem:** o compilador padrão (Turbopack) exigia uma biblioteca de sistema mais nova do que a do servidor. Resolvi trocando o build para webpack e a configuração para JavaScript puro, testando antes num ambiente que simulava o servidor.
-- **Dependências de build em produção:** com `NODE_ENV=production`, o TypeScript não era instalado e o build da API falhava. Movi só o necessário para compilar para as dependências de produção.
+- **Build do Next.js 16 no servidor de hospedagem:** o compilador padrão (Turbopack) exigia uma biblioteca de sistema mais nova do que a do servidor. Solução: build com webpack e configuração em JavaScript, validados antes em um ambiente que simulava o servidor.
+- **Dependências de build em produção:** com `NODE_ENV=production`, o TypeScript não era instalado e o build da API falhava. Solução: mover para as dependências de produção apenas o necessário para a compilação.
 - **Um único endereço público:** para o site funcionar tanto num link temporário de demonstração quanto em produção, o Next.js passou a repassar `/api` para a API. Isso simplificou CORS e a política de segurança.
-- **Estoque com acessos simultâneos:** baixas feitas ao mesmo tempo não podem deixar o saldo negativo. Usei transações no banco e um teste que dispara 12 saídas em paralelo para comprovar.
-- **Sessões após troca de senha:** a auditoria mostrou que um login antigo continuava válido depois da troca de senha. Corrigi registrando a data da troca e recusando tokens anteriores.
+- **Estoque com acessos simultâneos:** baixas feitas ao mesmo tempo não podem deixar o saldo negativo. Solução: transações no banco, comprovadas por um teste que dispara 12 saídas em paralelo.
+- **Sessões após troca de senha:** a auditoria mostrou que um login antigo continuava válido depois da troca de senha. Solução: registrar a data da troca e recusar os tokens anteriores.
 
 ## Telas (dados fictícios)
 
@@ -147,8 +149,8 @@ O sistema passou por uma auditoria interna em duas etapas, usando o **OWASP Top 
 
 ---
 
-## Como o projeto foi construído
-Fiz o projeto **em 6 fases**, cada uma documentada e testada antes da próxima:
+## Execução do projeto
+Projeto conduzido **em 6 fases**, cada uma documentada e testada antes da seguinte:
 1. Diagnóstico e site público com cotação
 2. CRM: clientes, cotações, pipeline e histórico
 3. Estoque com lotes e movimentações
@@ -158,13 +160,13 @@ Fiz o projeto **em 6 fases**, cada uma documentada e testada antes da próxima:
 
 Antes de cada entrega: checagem de tipos (`tsc`), lint, build de produção e testes de ponta a ponta das telas e da API com um banco de teste.
 
-## Minha participação
-Projeto feito por mim, **Raphael Benevides**, do levantamento das necessidades com a empresa até o sistema funcionando, com apoio de IA generativa no desenvolvimento. Fiz:
-- o levantamento dos requisitos com a dona da empresa (produtos, especificações, fluxo de venda);
-- a modelagem do banco e as migrations;
-- a API REST com validação, autenticação e permissões;
-- o site e o painel, incluindo os testes em PC e celular;
-- as decisões de negócio e segurança (sem pagamento online, sem CPF, perfis de acesso).
+## Responsabilidades
+**Raphael Benevides**, estudante de Engenharia de Software: responsável pelo projeto completo, do levantamento de requisitos à publicação, com IA generativa como apoio ao desenvolvimento e validação dos resultados.
+- Levantamento de requisitos com a direção da empresa (produtos, especificações e fluxo de venda)
+- Modelagem do banco de dados e migrations
+- API REST com validação, autenticação e permissões
+- Site e painel de gestão, com testes em computador e celular
+- Decisões de negócio e segurança (sem pagamento online, sem coleta de CPF e com perfis de acesso)
 
 ## Status
 ✅ Publicado em dezembro de 2026: site em [qruadesivos.com.br](https://qruadesivos.com.br) e API em subdomínio próprio, hospedados na Hostinger, com banco PostgreSQL (Neon).
